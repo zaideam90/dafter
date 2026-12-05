@@ -1047,9 +1047,15 @@ function vaultView(){
   const hasSave=entriesOf(SYS.save).some(isLive);
   const big=(b,cls,k)=>`<div class="sumrow">${["IQD","USD"].map(c=>`<div class="c"><span>${CUR[c].label}</span>
       <b data-t="${k}-${c}" class="num ${b[c]<0?"neg":cls}">${b[c]<0?"−":""}${money(Math.abs(b[c]),c)}</b></div>`).join("")}</div>`;
-  const moves=entries.filter(e=>(e.partyId===SYS.vault||e.partyId===SYS.save)&&e.kind!=="void")
-    .sort((a,b)=>a.date===b.date?b.created.localeCompare(a.created):b.date.localeCompare(a.date)).slice(0,40);
   const pm=pMap();
+  /* كل حركة تأثر على الخزنة تطلع هنا: استلام، تسديد، رواتب، مصاريف، عمل نقدي، مواد، معدات + حركات الخزنة نفسها */
+  const moves=entries.filter(e=>{
+      if(e.kind==="void")return false;
+      if(e.partyId===SYS.vault||e.partyId===SYS.save)return true;
+      if(!st||e.date<st)return false;   /* الأقدم من يوم التشغيل ما يدخل الخزنة */
+      return mainFx(Object.assign({},e,{voided:false}),pm.get(e.partyId)).length>0;
+    })
+    .sort((a,b)=>a.date===b.date?b.created.localeCompare(a.created):b.date.localeCompare(a.date)).slice(0,80);
   return `
   <div class="topbar">${topRow()}</div>
   <main>
@@ -1072,7 +1078,7 @@ function vaultView(){
         :`<button class="qbtn" data-act="sopen">رصيد افتتاحي</button>`}
       ${st?`<button class="qbtn" data-act="vxfer">تحويل</button>`:""}
     </div>
-    <div class="sechead pad" style="margin-top:18px">حركات الخزنتين</div>
+    <div class="sechead pad" style="margin-top:18px">كل حركات الخزنة — آخر ${moves.length}</div>
     ${moves.length?`<div class="rows">${moves.map(e=>dayRow(e,pm.get(e.partyId),{date:true})).join("")}</div>`
       :`<div class="empty">ماكو حركات بعد.</div>`}
   </main>`;
